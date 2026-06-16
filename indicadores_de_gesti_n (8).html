@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indicadores de Gestión de Desempeño</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- PDF.js para lectura de PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <!-- SheetJS para lectura/escritura EXACTA de Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: { 50: '#fdf8f6', 500: '#ea580c', 600: '#ea580c', 700: '#c2410c', 950: '#090503' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #090d16; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #ea580c; }
+        .watermark {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0;
+            pointer-events: none; opacity: 0.04;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='350' height='350' viewBox='0 0 350 350'><text x='50%' y='50%' fill='%23ffffff' font-size='12' font-family='Inter, sans-serif' font-weight='bold' text-anchor='middle' transform='rotate(-30 175 175)' opacity='0.8'>ISAURO ROBERTO SALAS CASTILLO</text></svg>");
+            background-repeat: repeat;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen relative overflow-x-hidden">
+
+    <div class="watermark"></div>
+
+    <!-- PANTALLA DE LOGIN -->
+    <div id="login-screen" class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-4">
+        <div class="absolute inset-0 overflow-hidden pointer-events-none opacity-20">
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-brand-500 rounded-full blur-[150px]"></div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-8 w-full max-w-sm shadow-2xl relative z-10 text-center">
+            <div class="w-16 h-16 bg-gradient-to-tr from-brand-500 to-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
+                <i class="fa-solid fa-user-shield text-white text-3xl"></i>
+            </div>
+            <h2 class="text-2xl font-black text-white mb-2">Acceso al Sistema</h2>
+            <p class="text-xs text-slate-400 mb-8">Indicadores de Gestión de Desempeño</p>
+            
+            <div class="space-y-4">
+                <input type="text" id="login-user" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-500 text-white placeholder-slate-500" placeholder="Nombre de usuario">
+                <input type="password" id="login-pass" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-500 text-white placeholder-slate-500" placeholder="Contraseña">
+                <button onclick="login()" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-bold py-3 rounded-xl transition shadow-lg mt-2">Iniciar Sesión</button>
+            </div>
+        </div>
+        <div class="mt-8 text-[10px] text-slate-500 relative z-10">Realizado por Webgeoapm</div>
+    </div>
+
+    <!-- APLICACIÓN PRINCIPAL -->
+    <div id="main-app" class="hidden">
+        <!-- HEADER -->
+        <header class="border-b border-slate-900 bg-slate-900/80 backdrop-blur sticky top-0 z-40 no-print">
+            <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-gradient-to-tr from-brand-500 to-amber-500 p-2.5 rounded-2xl shadow-lg">
+                        <i class="fa-solid fa-users-gear text-white text-2xl"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="bg-brand-500/10 text-brand-500 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Auditoría - Roberto Salas</span>
+                        </div>
+                        <h1 class="text-xl font-black text-white uppercase">INDICADORES DE <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-500 to-amber-400">GESTIÓN</span></h1>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-2 flex-wrap justify-center md:justify-end w-full md:w-auto">
+                    <!-- Selector de Colaborador (Oculto si no es admin) -->
+                    <select id="collaborator-select" onchange="changeCollaborator(this.value)" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200"></select>
+                    
+                    <button onclick="openNipModal('collab_select')" id="btn-unlock-collab" class="bg-amber-500/10 text-amber-500 font-bold text-xs px-3 py-2 rounded-xl border border-amber-500/30 flex items-center gap-2" title="Desbloquear Nombres"><i class="fa-solid fa-lock" id="icon-lock-collab"></i> <span class="hidden sm:inline">NIP</span></button>
+                    
+                    <button onclick="deleteCurrentCollaborator()" id="btn-delete-collab" class="bg-red-500/10 text-red-500 font-bold text-xs px-3 py-2 rounded-xl border border-red-500/30 opacity-50 cursor-not-allowed flex items-center gap-2" disabled><i class="fa-solid fa-trash"></i></button>
+                    
+                    <button onclick="openNewCollaboratorModal()" id="btn-new-collab" class="bg-brand-500 text-white font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-2"><i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Nuevo</span></button>
+
+                    <!-- Botón Gestión Usuarios -->
+                    <button onclick="openUserManager()" id="btn-manage-users" class="bg-indigo-500/20 text-indigo-400 font-bold text-xs px-3 py-2 rounded-xl border border-indigo-500/30 flex items-center gap-2 hidden"><i class="fa-solid fa-user-shield"></i> <span class="hidden sm:inline">Usuarios</span></button>
+
+                    <button onclick="logout()" class="bg-slate-800 text-slate-300 font-bold text-xs px-3 py-2 rounded-xl border border-slate-700 flex items-center gap-2"><i class="fa-solid fa-right-from-bracket"></i></button>
+                </div>
+            </div>
+            
+            <!-- SUB HEADER: Periodos, Evolución y Cargas de Archivos -->
+            <div class="border-t border-slate-800/50 bg-slate-900/50">
+                <div class="max-w-7xl mx-auto px-4 py-2 flex flex-col sm:flex-row justify-between items-center gap-3">
+                    
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-[10px] text-slate-400 font-bold uppercase">Versión / Periodo:</span>
+                        <select id="period-select" onchange="changePeriod(this.value)" class="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs font-bold text-brand-400"></select>
+                        
+                        <!-- Controladores de Edición de Periodo -->
+                        <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-lg p-0.5">
+                            <button onclick="createNewPeriod()" class="p-1.5 text-brand-400 hover:text-brand-300 rounded hover:bg-slate-800 transition" title="Añadir Periodo"><i class="fa-solid fa-plus"></i></button>
+                            <button onclick="renamePeriod()" class="p-1.5 text-amber-400 hover:text-amber-300 rounded hover:bg-slate-800 transition" title="Renombrar Periodo Actual"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="deletePeriod()" class="p-1.5 text-red-400 hover:text-red-300 rounded hover:bg-slate-800 transition" title="Eliminar Periodo Actual"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+
+                        <!-- Botón para ver Evolución Histórica -->
+                        <button onclick="showEvolutionChart()" class="bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-indigo-500 hover:text-white transition flex items-center gap-2 sm:ml-2">
+                            <i class="fa-solid fa-chart-line"></i> Evolución
+                        </button>
+                    </div>
+
+                    <!-- Herramientas de Carga de Datos (Sólo Admin) -->
+                    <div class="flex items-center gap-2 flex-wrap justify-center sm:justify-end mt-2 sm:mt-0" id="file-upload-container">
+                        
+                        <!-- Lector de Historial HTML antiguo -->
+                        <!-- <input type="file" id="html-import" accept=".html" class="hidden" onchange="processImportFile(event)">
+                        <button onclick="document.getElementById('html-import').click()" class="bg-purple-500/10 text-purple-400 border border-purple-500/30 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-purple-500 hover:text-white transition flex items-center gap-2" title="Extraer información y usuarios de una versión pasada de este dashboard">
+                            <i class="fa-solid fa-clock-rotate-left"></i> Extraer Datos HTML
+                        </button> -->
+
+                        <!-- Botón de Carga de Archivo (PDF/Excel) -->
+                        <input type="file" id="file-upload" accept=".pdf, .xlsx, .xls" class="hidden" onchange="processFileUpload(event)">
+                        <button onclick="document.getElementById('file-upload').click()" class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-emerald-500 hover:text-white transition flex items-center gap-2">
+                            <i class="fa-solid fa-file-arrow-up"></i> Cargar PDF / Excel
+                        </button>
+                        
+                        <!-- Descargar Plantilla Excel -->
+                        <button onclick="downloadExcelTemplate()" class="bg-slate-800 text-slate-300 border border-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-slate-700 transition flex items-center gap-2" title="Descarga una plantilla en Excel para lectura 100% exacta">
+                            <i class="fa-solid fa-download"></i> Plantilla Excel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-4 py-6 space-y-6 relative z-10">
+            <!-- Ficha Datos -->
+            <section class="bg-slate-900/60 border border-slate-900 rounded-2xl p-5 print-card">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 bg-gradient-to-tr from-brand-500 to-amber-500 rounded-2xl flex items-center justify-center text-white text-2xl font-black shadow-lg" id="collab-avatar">--</div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="collab-name" onchange="updateCollabMeta('name', this.value)" class="bg-transparent border-b border-transparent hover:border-slate-700 focus:border-brand-500 focus:outline-none text-xl font-black text-white px-1 py-0.5" value="...">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" id="collab-final-badge">0% Completado</span>
+                            </div>
+                            <div class="flex gap-x-4 mt-1.5 text-xs text-slate-400">
+                                <span class="flex items-center gap-1"><i class="fa-solid fa-store text-[10px] text-brand-500"></i> <input type="text" id="collab-branch" onchange="updateCollabMeta('branch', this.value)" class="bg-transparent border-b border-transparent focus:border-brand-500 w-24"></span>
+                                <span class="flex items-center gap-1"><i class="fa-solid fa-utensils text-[10px] text-brand-500"></i> <input type="text" id="collab-role" onchange="updateCollabMeta('role', this.value)" class="bg-transparent border-b border-transparent focus:border-brand-500 w-24"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Radial Score -->
+                    <div class="flex items-center gap-4 bg-slate-950 p-3 rounded-2xl border border-slate-900/60">
+                        <div class="relative w-16 h-16 flex items-center justify-center">
+                            <svg class="w-full h-full transform -rotate-90">
+                                <circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="5" class="text-slate-800" fill="transparent" />
+                                <circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="5" class="text-brand-500" stroke-dasharray="175.9" stroke-dashoffset="175.9" fill="transparent" id="final-score-circle" />
+                            </svg>
+                            <span class="absolute text-xs font-black text-white" id="final-score-percent">0%</span>
+                        </div>
+                        <div>
+                            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Puntaje Final</div>
+                            <div class="text-lg font-black text-white mt-0.5" id="final-score-fraction">0 / 0</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Gráficas -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-5 bg-slate-900 border border-slate-900 rounded-2xl p-5 shadow-xl">
+                    <h3 class="text-sm font-extrabold text-white flex items-center gap-2"><i class="fa-solid fa-chart-pie text-brand-500"></i> Fortaleza Global</h3>
+                    <div class="relative h-64 my-4"><canvas id="categoryRadarChart"></canvas></div>
+                </div>
+                <div class="lg:col-span-7 bg-slate-900 border border-slate-900 rounded-2xl p-5 shadow-xl">
+                    <h3 class="text-sm font-extrabold text-white flex items-center gap-2"><i class="fa-solid fa-list-check text-brand-500"></i> Cumplimiento por Bloque</h3>
+                    <div class="space-y-4 my-5" id="category-summary-list"></div>
+                </div>
+            </section>
+
+            <!-- Rúbricas -->
+            <section class="space-y-4">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                    <h2 class="text-lg font-black text-white flex items-center gap-2"><i class="fa-solid fa-sliders text-brand-500"></i> Fichas Evaluativas</h2>
+                    <div class="flex items-center gap-3">
+                        <button onclick="refreshRubrics()" class="bg-slate-800 text-slate-300 font-bold text-[10px] px-3 py-1.5 rounded-lg border border-slate-700"><i class="fa-solid fa-rotate"></i> Actualizar UI</button>
+                        <button onclick="openNipModal('indicators')" id="btn-unlock-indicators" class="bg-brand-500/10 text-brand-500 font-bold text-[10px] px-3 py-1.5 rounded-lg border border-brand-500/30 flex items-center gap-2"><i class="fa-solid fa-lock" id="icon-lock-indicators"></i> Desbloquear Edición</button>
+                    </div>
+                </div>
+                <div class="space-y-4" id="indicators-accordion-container"></div>
+            </section>
+            
+            <div class="mt-12 text-center text-[10px] text-slate-500">Realizado por Webgeoapm</div>
+        </main>
+    </div>
+
+
+    <!-- Modal Gestión de Usuarios -->
+    <div id="users-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-5 border-b border-slate-800 flex justify-between items-center bg-slate-900">
+                <h3 class="text-lg font-black text-white flex items-center gap-2"><i class="fa-solid fa-users text-indigo-400"></i> Gestión de Usuarios</h3>
+                <button onclick="closeUserManager()" class="text-slate-400 hover:text-white p-2 bg-slate-800 rounded-xl"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-6 flex-1 overflow-y-auto space-y-6">
+                <!-- Editor/Creador -->
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4" id="user-form-box">
+                    <h4 class="text-xs font-bold text-slate-400 uppercase mb-3" id="user-form-title">Crear Nuevo Usuario</h4>
+                    <div class="grid grid-cols-2 gap-4">
+                        <input type="hidden" id="edit-user-original-id" value="">
+                        <div><label class="text-[10px] text-slate-500">Usuario (Login)</label><input type="text" id="u-username" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></div>
+                        <div><label class="text-[10px] text-slate-500">Contraseña</label><input type="text" id="u-password" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></div>
+                        <div>
+                            <label class="text-[10px] text-slate-500">Rol</label>
+                            <select id="u-role" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+                                <option value="admin">Administrador (Todo el acceso)</option>
+                                <option value="auditor" selected>Colaborador (Solo ve lo suyo)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-500">Vincular con Perfil (Para Colaboradores)</label>
+                            <select id="u-linked" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></select>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex justify-end gap-2">
+                        <button onclick="cancelUserEdit()" class="px-3 py-1.5 bg-slate-800 text-slate-300 text-xs rounded-lg hidden" id="btn-cancel-user">Cancelar</button>
+                        <button onclick="saveUser()" class="px-4 py-1.5 bg-indigo-500 text-white text-xs font-bold rounded-lg" id="btn-save-user">Guardar Usuario</button>
+                    </div>
+                </div>
+                <!-- Lista -->
+                <div>
+                    <h4 class="text-xs font-bold text-slate-400 uppercase mb-3">Usuarios Registrados</h4>
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-950 text-slate-500 border-b border-slate-800"><tr><th class="p-2">Usuario</th><th class="p-2">Rol</th><th class="p-2">Vinculado a</th><th class="p-2 text-right">Acciones</th></tr></thead>
+                        <tbody id="users-table-body" class="divide-y divide-slate-800/50"></tbody>
+                    </table>
+                </div>
+
+                <!-- Configuración de NIP de Seguridad (Solo Admin) -->
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 mt-6">
+                    <h4 class="text-xs font-bold text-slate-400 uppercase mb-3"><i class="fa-solid fa-shield-halved text-brand-500"></i> Configuración de Seguridad</h4>
+                    <div class="flex flex-col sm:flex-row items-start sm:items-end gap-4">
+                        <div>
+                            <label class="text-[10px] text-slate-500 block mb-1">NIP de Desbloqueo (Permisos Auditoría)</label>
+                            <input type="password" id="global-nip-input" maxlength="4" class="w-32 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white text-center tracking-widest font-mono" placeholder="••••">
+                        </div>
+                        <button onclick="saveGlobalNip()" class="px-4 py-2 bg-amber-500/10 text-amber-500 border border-amber-500/30 text-xs font-bold rounded-lg hover:bg-amber-500 hover:text-slate-950 transition"><i class="fa-solid fa-floppy-disk"></i> Guardar NIP</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Evolución Histórica -->
+    <div id="evolution-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-4xl flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-5 border-b border-slate-800 flex justify-between items-center bg-slate-900">
+                <div>
+                    <h3 class="text-lg font-black text-white flex items-center gap-2"><i class="fa-solid fa-chart-line text-indigo-400"></i> Evolución del Desempeño</h3>
+                    <p class="text-xs text-slate-400 mt-1">Historial de calificaciones por periodo (Semanas/Meses) del colaborador.</p>
+                </div>
+                <button onclick="document.getElementById('evolution-modal').classList.add('hidden')" class="text-slate-400 hover:text-white p-2 bg-slate-800 rounded-xl transition"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-6 relative h-[400px] w-full flex items-center justify-center bg-slate-950/50">
+                <canvas id="evolutionChartCanvas"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Agregar Nuevo Colaborador -->
+    <div id="new-collab-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur z-50 flex items-center justify-center p-4 hidden no-print">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-md p-6 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3.5 mb-4">
+                <h3 class="text-base font-black text-white flex items-center gap-2">
+                    <i class="fa-solid fa-user-plus text-brand-500"></i>
+                    Registrar Colaborador
+                </h3>
+                <button onclick="document.getElementById('new-collab-modal').classList.add('hidden')" class="text-slate-400 hover:text-white bg-slate-800 p-2 rounded-xl transition-all">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Nombre</label>
+                    <input type="text" id="modal-collab-name" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" placeholder="Ej. Juan de Dios">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2.5 mt-5 pt-3.5 border-t border-slate-800">
+                <button onclick="document.getElementById('new-collab-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-800 text-slate-200 text-xs font-bold rounded-xl">Cancelar</button>
+                <button onclick="createNewCollaborator()" class="px-4 py-2 bg-brand-500 text-white text-xs font-bold rounded-xl shadow-lg">Registrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal NIP -->
+    <div id="nip-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur z-50 flex items-center justify-center p-4 hidden no-print">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-sm p-6 shadow-2xl text-center">
+            <i class="fa-solid fa-shield-halved text-brand-500 text-4xl mb-4"></i>
+            <h3 class="text-base font-black text-white mb-1">Autorización</h3>
+            <p class="text-[10px] text-slate-400 mb-5">Ingresa NIP de seguridad.</p>
+            <div class="flex justify-center mb-6">
+                <input type="password" id="nip-input" maxlength="4" class="w-32 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-center text-2xl tracking-[0.5em] text-white font-mono" placeholder="••••">
+            </div>
+            <div class="flex justify-between gap-2.5">
+                <button onclick="document.getElementById('nip-modal').classList.add('hidden')" class="w-full px-4 py-2 bg-slate-800 text-slate-200 text-xs font-bold rounded-xl">Cancelar</button>
+                <button onclick="verifyNip()" class="w-full px-4 py-2 bg-brand-500 text-white text-xs font-bold rounded-xl shadow-lg">Validar NIP</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const indicatorBlueprint = [
+            { id: "soft_skills", name: "Soft Skills", weight: 20, items: [
+                { id: "resolucion_problemas", name: "Resolución de problemas", rubrics: [ { score: 10, label: "Imprevistos sin afectar" }, { score: 7, label: "Resuelve con apoyo" }, { score: 4, label: "Genera demora" }, { score: 1, label: "Genera conflicto" } ]},
+                { id: "trabajo_equipo", name: "Trabajo en equipo", rubrics: [ { score: 10, label: "Apoya proactivamente" }, { score: 7, label: "Colabora si se solicita" }, { score: 4, label: "No colabora" }, { score: 1, label: "Se retira del equipo" } ]},
+                { id: "gestion_tiempo", name: "Gestión de tiempo", rubrics: [ { score: 10, label: "Cumple tiempos" }, { score: 7, label: "Variaciones ligeras" }, { score: 4, label: "Crea demoras" }, { score: 1, label: "Fuera de tiempo" } ]},
+                { id: "adaptabilidad", name: "Adaptabilidad", rubrics: [ { score: 10, label: "Se adapta rápido" }, { score: 7, label: "Tarda en adaptarse" }, { score: 4, label: "Resiste cambios" }, { score: 1, label: "Afecta resultados" } ]},
+                { id: "inteligencia_emocional", name: "Inteligencia emocional", rubrics: [ { score: 10, label: "Controla estrés" }, { score: 7, label: "Controla normal" }, { score: 4, label: "Pierde control" }, { score: 1, label: "Reacciona mal" } ]}
+            ]},
+            { id: "capacidad_trabajo", name: "Capacidad de Trabajo", weight: 20, items: [
+                { id: "planificacion", name: "Planificación", rubrics: [ { score: 10, label: "Ordenado" }, { score: 7, label: "Detalles menores" }, { score: 4, label: "Desordenado" }, { score: 1, label: "Sin interés" } ]},
+                { id: "disponibilidad", name: "Disponibilidad", rubrics: [ { score: 10, label: "Excelente actitud" }, { score: 7, label: "Bajo aviso" }, { score: 4, label: "Limitada" }, { score: 1, label: "Negativa" } ]},
+                { id: "comunicacion", name: "Comunicación", rubrics: [ { score: 10, label: "Asertiva" }, { score: 7, label: "Lo necesario" }, { score: 4, label: "Problemas menores" }, { score: 1, label: "Nula" } ]},
+                { id: "adaptacion_entorno", name: "Adaptación al entorno", rubrics: [ { score: 10, label: "Armónica" }, { score: 7, label: "Requiere inducción" }, { score: 4, label: "Dificultades" }, { score: 1, label: "Rechaza colaborar" } ]},
+                { id: "habilidades", name: "Habilidades técnicas", rubrics: [ { score: 10, label: "Sobresaliente" }, { score: 7, label: "Pulir velocidad" }, { score: 4, label: "Inseguro" }, { score: 1, label: "Desconoce" } ]},
+                { id: "productividad", name: "Productividad", rubrics: [ { score: 10, label: "Merma controlada" }, { score: 7, label: "Estándar" }, { score: 4, label: "Bajo rendimiento" }, { score: 1, label: "Excesivo retraso" } ]}
+            ]},
+            { id: "calidad_personal", name: "Calidad Personal", weight: 15, items: [
+                { id: "mejora_continua", name: "Mejora continua", rubrics: [ { score: 10, label: "Aplica cambios" }, { score: 7, label: "Acepta recomendaciones" }, { score: 4, label: "Apatía" }, { score: 1, label: "Negativa total" } ]},
+                { id: "responsabilidad", name: "Responsabilidad", rubrics: [ { score: 10, label: "Asume responsabilidades" }, { score: 7, label: "Cumple deberes" }, { score: 4, label: "Busca excusas" }, { score: 1, label: "Evade culpas" } ]},
+                { id: "actitud_servicio", name: "Actitud de servicio", rubrics: [ { score: 10, label: "Sobresaliente" }, { score: 7, label: "Cordial" }, { score: 4, label: "Desinterés" }, { score: 1, label: "Trato cortante" } ]}
+            ]},
+            { id: "desempeno_laboral", name: "Desempeño Laboral", weight: 25, items: [
+                { id: "puntualidad", name: "Puntualidad", rubrics: [ { score: 10, label: "Asistencia perfecta" }, { score: 7, label: "Retardos ocasionales" }, { score: 4, label: "Retardos recurrentes" }, { score: 1, label: "Faltas" } ]},
+                { id: "procedimientos", name: "Procedimientos", rubrics: [ { score: 10, label: "Ejecución perfecta" }, { score: 7, label: "Variaciones leves" }, { score: 4, label: "Omite pasos" }, { score: 1, label: "Ignora estándares" } ]},
+                { id: "calidad_servicio", name: "Calidad de servicio", rubrics: [ { score: 10, label: "Servicio impecable" }, { score: 7, label: "Aceptable" }, { score: 4, label: "Inconsistente" }, { score: 1, label: "Deficiente" } ]},
+                { id: "conocimiento", name: "Conocimiento", rubrics: [ { score: 10, label: "Dominio absoluto" }, { score: 7, label: "Conocimiento fuerte" }, { score: 4, label: "Requiere supervisión" }, { score: 1, label: "Desconoce" } ]},
+                { id: "inocuidad", name: "Inocuidad", rubrics: [ { score: 10, label: "Impecable" }, { score: 7, label: "Descuida rotulado" }, { score: 4, label: "Fallas temp" }, { score: 1, label: "Incumplimiento crítico" } ]}
+            ]},
+            { id: "imagen_limpieza", name: "Imagen y Limpieza", weight: 20, items: [
+                { id: "limpieza_turno", name: "Limpieza turno", rubrics: [ { score: 10, label: "Impecable" }, { score: 7, label: "Aceptable" }, { score: 4, label: "Suciedad" }, { score: 1, label: "Insalubridad" } ]},
+                { id: "limpieza_final", name: "Limpieza final", rubrics: [ { score: 10, label: "Cierre perfecto" }, { score: 7, label: "Detalles mínimos" }, { score: 4, label: "Incompleto" }, { score: 1, label: "Abandono" } ]},
+                { id: "uniforme", name: "Uniforme", rubrics: [ { score: 10, label: "Pulcro" }, { score: 7, label: "Detalles menores" }, { score: 4, label: "Incompleto" }, { score: 1, label: "Incumple norma" } ]}
+            ]}
+        ];
+
+        // Inicializar Base de Datos en LocalStorage
+        function initDB() {
+            let defaultScores = {};
+            indicatorBlueprint.forEach(cat => cat.items.forEach(item => defaultScores[item.id] = 10));
+
+            const defaultDB = {
+                settings: { globalNip: '1234' },
+                users: { 'admin': { pass: '123', role: 'admin', linkedId: null } },
+                collabs: {
+                    'alejandro_rivera': {
+                        id: 'alejandro_rivera', name: 'Alejandro Rivera', branch: 'Calzada Valle', role: 'Cocinero A', area: 'Sushi',
+                        periods: {
+                            'Semana Actual': { scores: {...defaultScores}, commitment: '' }
+                        }
+                    }
+                }
+            };
+            
+            let stored = localStorage.getItem('TeppanSystemDB_v3');
+            if(stored) return JSON.parse(stored);
+            return defaultDB;
+        }
+
+        let db = initDB();
+        // Asegurar la existencia del admin por defecto por seguridad
+        if(!db.settings) db.settings = { globalNip: '1234' };
+        if(!db.users) db.users = {};
+        if(!db.users['roberto_admin']) {
+            db.users['roberto_admin'] = { pass: 'admin2026', role: 'admin', linkedId: null };
+            saveDB();
+        }
+        
+        let activeUser = null;
+        let activeCollabId = null;
+        let activePeriod = 'Semana Actual';
+        let indicatorsLocked = true;
+        let collabSelectLocked = true;
+        let currentNipContext = '';
+        let radarChartInstance = null;
+
+        function saveDB() { localStorage.setItem('TeppanSystemDB_v3', JSON.stringify(db)); }
+
+        function login() {
+            const u = document.getElementById('login-user').value.trim();
+            const p = document.getElementById('login-pass').value.trim();
+            
+            if(db.users[u] && db.users[u].pass === p) {
+                activeUser = { username: u, ...db.users[u] };
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                initDashboard();
+                showStatusToast(`Bienvenido ${u}`, 'success');
+            } else {
+                showStatusToast('Usuario o contraseña incorrectos', 'error');
+            }
+        }
+
+        function logout() {
+            activeUser = null;
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('login-user').value = '';
+            document.getElementById('login-pass').value = '';
+        }
+
+        function initDashboard() {
+            const keys = Object.keys(db.collabs);
+            if(keys.length === 0) {
+                // Crear uno base si está vacio para no tronar el sistema
+                createNewCollaborator("Base", "Sucursal", "Puesto");
+            }
+            
+            // Restringir controles si es auditor
+            if(activeUser.role === 'auditor' && activeUser.linkedId && db.collabs[activeUser.linkedId]) {
+                activeCollabId = activeUser.linkedId;
+                document.getElementById('collaborator-select').classList.add('hidden');
+                document.getElementById('btn-unlock-collab').classList.add('hidden');
+                document.getElementById('btn-delete-collab').classList.add('hidden');
+                document.getElementById('btn-new-collab').classList.add('hidden');
+                document.getElementById('btn-manage-users').classList.add('hidden');
+                document.getElementById('file-upload-container').classList.add('hidden');
+            } else {
+                activeCollabId = keys[0];
+                document.getElementById('collaborator-select').classList.remove('hidden');
+                document.getElementById('btn-unlock-collab').classList.remove('hidden');
+                document.getElementById('btn-delete-collab').classList.remove('hidden');
+                document.getElementById('btn-new-collab').classList.remove('hidden');
+                document.getElementById('btn-manage-users').classList.remove('hidden');
+                document.getElementById('file-upload-container').classList.remove('hidden');
+            }
+
+            populateCollabSelect();
+            loadCollaborator(activeCollabId);
+            updateCollabLockButtonUI();
+        }
+
+        function populateCollabSelect() {
+            const sel = document.getElementById('collaborator-select');
+            sel.innerHTML = '';
+            Object.values(db.collabs).forEach(c => {
+                sel.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+            });
+            if(db.collabs[activeCollabId]) sel.value = activeCollabId;
+        }
+
+        function changeCollaborator(id) {
+            activeCollabId = id;
+            loadCollaborator(id);
+        }
+
+        function loadCollaborator(id) {
+            if(!db.collabs[id]) return;
+            const c = db.collabs[id];
+            
+            // Verificación extra en caso de que los elementos HTML no existan
+            if(document.getElementById('collab-name')) document.getElementById('collab-name').value = c.name;
+            if(document.getElementById('collab-branch')) document.getElementById('collab-branch').value = c.branch || '';
+            if(document.getElementById('collab-role')) document.getElementById('collab-role').value = c.role || '';
+            if(document.getElementById('collab-avatar')) document.getElementById('collab-avatar').textContent = c.name.substring(0,2).toUpperCase();
+
+            // Llenar select de periodos
+            const pSel = document.getElementById('period-select');
+            pSel.innerHTML = '';
+            let periods = Object.keys(c.periods);
+            if(periods.length === 0) {
+                // Crear por defecto
+                c.periods['Semana Actual'] = { scores: getPerfectScores(), commitment: '' };
+                periods = ['Semana Actual'];
+                saveDB();
+            }
+            periods.forEach(p => { pSel.innerHTML += `<option value="${p}">${p}</option>`; });
+            
+            // Si el periodo activo no existe en este colaborador, cambiamos al más reciente
+            if(!periods.includes(activePeriod)) {
+                activePeriod = periods[periods.length-1];
+            }
+            pSel.value = activePeriod;
+            
+            loadPeriod(activePeriod);
+        }
+
+        function getPerfectScores() {
+            let sc = {};
+            indicatorBlueprint.forEach(cat => cat.items.forEach(item => sc[item.id] = 10));
+            return sc;
+        }
+
+        function changePeriod(p) {
+            activePeriod = p;
+            loadPeriod(p);
+        }
+
+        function loadPeriod(p) {
+            const scores = db.collabs[activeCollabId].periods[p].scores;
+            buildIndicatorsAccordion(scores);
+            recalculateRatings();
+        }
+
+        // --- GESTIÓN DE PERIODOS ---
+        function createNewPeriod() {
+            const name = prompt("Nombre del nuevo periodo (ej. Semana 3, Mes de Junio):");
+            if(!name) return;
+            if(db.collabs[activeCollabId].periods[name]) {
+                showStatusToast("Ese periodo ya existe", "error"); return;
+            }
+            // Copia scores actuales o crea perfectos
+            const currentSc = db.collabs[activeCollabId].periods[activePeriod].scores;
+            db.collabs[activeCollabId].periods[name] = { scores: {...currentSc}, commitment: '' };
+            activePeriod = name; // Establecer el nuevo periodo como el actual antes de recargar
+            saveDB();
+            loadCollaborator(activeCollabId);
+            showStatusToast("Periodo creado y seleccionado");
+        }
+
+        function renamePeriod() {
+            const newName = prompt("Ingresa el nuevo nombre para este periodo:", activePeriod);
+            if(!newName || newName === activePeriod) return;
+            if(db.collabs[activeCollabId].periods[newName]) {
+                showStatusToast("Ya existe un periodo con ese nombre. Usa otro.", "error"); return;
+            }
+            // Se traspasan los datos al nuevo nombre
+            db.collabs[activeCollabId].periods[newName] = db.collabs[activeCollabId].periods[activePeriod];
+            delete db.collabs[activeCollabId].periods[activePeriod];
+            activePeriod = newName;
+            saveDB();
+            loadCollaborator(activeCollabId);
+            showStatusToast("Periodo renombrado con éxito");
+        }
+
+        function deletePeriod() {
+            if(Object.keys(db.collabs[activeCollabId].periods).length <= 1) {
+                showStatusToast("Seguridad: No puedes eliminar el único periodo de este colaborador.", "error"); return;
+            }
+            if(confirm(`¿Estás totalmente seguro que deseas eliminar el periodo "${activePeriod}" y sus calificaciones?`)) {
+                delete db.collabs[activeCollabId].periods[activePeriod];
+                activePeriod = Object.keys(db.collabs[activeCollabId].periods)[0]; // Salta al primer periodo
+                saveDB();
+                loadCollaborator(activeCollabId);
+                showStatusToast("Periodo eliminado correctamente");
+            }
+        }
+
+        // --- GRÁFICA DE EVOLUCIÓN HISTÓRICA ---
+        let evolutionChartInstance = null;
+        function showEvolutionChart() {
+            document.getElementById('evolution-modal').classList.remove('hidden');
+            const ctx = document.getElementById('evolutionChartCanvas').getContext('2d');
+            const collab = db.collabs[activeCollabId];
+            const labels = Object.keys(collab.periods);
+            
+            // Calcula las calificaciones de cada periodo dinámicamente
+            const data = labels.map(p => {
+                let wP = 0, wU = 0;
+                indicatorBlueprint.forEach(cat => {
+                    let cS = 0, cM = 0;
+                    cat.items.forEach(i => { cS += collab.periods[p].scores[i.id] !== undefined ? collab.periods[p].scores[i.id] : 10; cM += 10; });
+                    wP += ((cS/cM)*100) * (cat.weight/100); wU += cat.weight;
+                });
+                return (wP / (wU/100)).toFixed(2);
+            });
+
+            if(evolutionChartInstance) evolutionChartInstance.destroy();
+            evolutionChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{ label: 'Calificación Final %', data: data, borderColor: '#818cf8', backgroundColor: 'rgba(129, 140, 248, 0.2)', fill: true, tension: 0.3, pointBackgroundColor: '#c7d2fe', pointRadius: 5, borderWidth: 3 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { suggestedMin: 50, suggestedMax: 100 } }, plugins: { legend: { display: false } } }
+            });
+        }
+
+        // --- EXTRACCIÓN Y LECTURA DE DASHBOARDS HTML ANTERIORES ---
+        function processImportFile(event) {
+            const file = event.target.files[0];
+            if(!file) return;
+            showStatusToast("Extrayendo datos de la versión anterior...", "success");
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                importFromOldHTML(text);
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function importFromOldHTML(text) {
+            let imported = 0;
+            try {
+                // Motor de escaneo con Regex para detectar la base de datos inyectada en variables "defaultDB" o "database"
+                const v3Regex = /const\s+defaultDB\s*=\s*(\{[\s\S]*?"collabs"\s*:\s*\{[\s\S]*?\});/i;
+                const matchV3 = text.match(v3Regex);
+                
+                if(matchV3 && matchV3[1]) {
+                    const oldV3 = new Function("return " + matchV3[1])();
+                    if(oldV3.collabs) {
+                        Object.values(oldV3.collabs).forEach(c => {
+                            if(!db.collabs[c.id]) { 
+                                db.collabs[c.id] = c; imported++; // Colaborador nuevo detectado
+                            } else { 
+                                Object.assign(db.collabs[c.id].periods, c.periods); imported++; // Traspasa sus periodos si ya existía
+                            }
+                        });
+                        if(oldV3.users) Object.assign(db.users, oldV3.users); // Rescata los usuarios antiguos también
+                    }
+                }
+            } catch(e) { console.error("Error extrayendo datos HTML", e); }
+
+            if(imported > 0) { 
+                saveDB(); populateCollabSelect(); loadCollaborator(activeCollabId); 
+                showStatusToast(`¡Éxito! Se actualizaron ${imported} perfiles con la información de tu archivo HTML anterior.`); 
+            } else { 
+                showStatusToast("No se encontraron datos extraíbles en este archivo. Posiblemente estaba vacío.", "error"); 
+            }
+        }
+
+        function updateCollabMeta(field, val) {
+            db.collabs[activeCollabId][field] = val;
+            saveDB();
+            if(field === 'name') {
+                populateCollabSelect();
+                if(document.getElementById('collab-avatar')) document.getElementById('collab-avatar').textContent = val.substring(0,2).toUpperCase();
+            }
+        }
+
+        // --- LECTURA DE PDF Y EXCEL EXACTA ---
+        async function processFileUpload(event) {
+            const file = event.target.files[0];
+            if(!file) return;
+
+            showStatusToast("Analizando archivo...", "success");
+
+            if(file.name.toLowerCase().endsWith('.pdf')) {
+                await extractFromPDF(file);
+            } else {
+                await extractFromExcel(file);
+            }
+            event.target.value = ''; // RESET PARA PODER SUBIR EL MISMO ARCHIVO
+        }
+
+        async function extractFromPDF(file) {
+            try {
+                pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+                const data = new Uint8Array(await file.arrayBuffer());
+                const pdf = await pdfjsLib.getDocument(data).promise;
+                let text = "";
+                for(let i=1; i<=pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const content = await page.getTextContent();
+                    text += content.items.map(t=>t.str).join(" ");
+                }
+                
+                text = text.replace(/\s+/g, ' ').toLowerCase();
+                let found = 0;
+                let scores = db.collabs[activeCollabId].periods[activePeriod].scores;
+
+                indicatorBlueprint.forEach(cat => {
+                    cat.items.forEach(item => {
+                        const regex = new RegExp(item.name.toLowerCase() + "[^0-9]{0,60}?\\b(10|9|8|7|4|1)\\b", "i");
+                        const m = text.match(regex);
+                        if(m && m[1]) { scores[item.id] = parseInt(m[1]); found++; }
+                    });
+                });
+
+                if(found>0) {
+                    saveDB(); loadPeriod(activePeriod);
+                    showStatusToast(`PDF Leído. ${found} métricas actualizadas.`);
+                } else {
+                    showStatusToast("No se encontraron coincidencias en el PDF. Intenta la plantilla Excel.", "error");
+                }
+            } catch(e) { console.error(e); showStatusToast("Error al leer PDF.", "error"); }
+        }
+
+        async function extractFromExcel(file) {
+            try {
+                const data = await file.arrayBuffer();
+                const workbook = XLSX.read(data, { type: 'array' });
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const rows = XLSX.utils.sheet_to_json(firstSheet);
+                
+                let found = 0;
+                let scores = db.collabs[activeCollabId].periods[activePeriod].scores;
+
+                rows.forEach(row => {
+                    let name = String(row['Indicador'] || row['indicador'] || row['Name'] || '').toLowerCase().trim();
+                    let val = parseInt(row['Calificacion'] || row['calificacion'] || row['Score']);
+                    
+                    if(name && !isNaN(val)) {
+                        indicatorBlueprint.forEach(cat => cat.items.forEach(item => {
+                            if(item.name.toLowerCase() === name || item.id === name) {
+                                scores[item.id] = val;
+                                found++;
+                            }
+                        }));
+                    }
+                });
+
+                if(found>0) {
+                    saveDB(); loadPeriod(activePeriod);
+                    showStatusToast(`Excel Leído. ${found} métricas actualizadas.`);
+                } else {
+                    showStatusToast("Formato de Excel no reconocido.", "error");
+                }
+            } catch(e) { console.error(e); showStatusToast("Error al leer Excel.", "error"); }
+        }
+
+        function downloadExcelTemplate() {
+            const data = [];
+            indicatorBlueprint.forEach(cat => {
+                cat.items.forEach(item => {
+                    data.push({ "Indicador": item.name, "Calificacion": 10 });
+                });
+            });
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Evaluacion");
+            XLSX.writeFile(wb, "Plantilla_Exacta_Evaluacion.xlsx");
+        }
+
+        // --- SISTEMA DE COLORES SEMÁFORO 90-80-70 ---
+        function getStatusColor(percent) {
+            if (percent >= 90) return { text: "text-emerald-400", bg: "bg-emerald-500", raw: "emerald" };
+            if (percent >= 80) return { text: "text-yellow-400", bg: "bg-yellow-500", raw: "yellow" };
+            return { text: "text-red-400", bg: "bg-red-500", raw: "red" };
+        }
+
+        function buildIndicatorsAccordion(scores) {
+            const container = document.getElementById('indicators-accordion-container');
+            container.innerHTML = '';
+
+            indicatorBlueprint.forEach(cat => {
+                let html = `
+                    <div class="bg-slate-900/40 border border-slate-800 rounded-2xl overflow-hidden">
+                        <div class="p-3 bg-slate-900/80 border-b border-slate-800 flex justify-between cursor-pointer" onclick="document.getElementById('body-${cat.id}').classList.toggle('hidden')">
+                            <div class="font-bold text-xs text-white uppercase">${cat.name}</div>
+                            <div class="text-xs font-bold" id="badge-cat-${cat.id}">0%</div>
+                        </div>
+                        <div class="p-4 space-y-4 hidden" id="body-${cat.id}">
+                `;
+
+                cat.items.forEach(item => {
+                    let sc = scores[item.id] !== undefined ? scores[item.id] : 10;
+                    html += `
+                        <div class="border-b border-slate-800/50 pb-3">
+                            <div class="flex justify-between items-center mb-2">
+                                <div class="text-xs font-bold text-slate-200">${item.name}</div>
+                                <div class="text-[10px] text-brand-400 font-bold" id="lbl-${item.id}">${sc}/10</div>
+                            </div>
+                            <div class="grid grid-cols-4 gap-2">
+                    `;
+                    
+                    item.rubrics.forEach(rub => {
+                        const isC = sc === rub.score;
+                        let colorC = "bg-slate-950/40 border-slate-800 text-slate-500";
+                        if(isC) {
+                            if(rub.score===10) colorC = "bg-emerald-500/10 border-emerald-500 text-emerald-400";
+                            else if(rub.score>=7) colorC = "bg-yellow-500/10 border-yellow-500 text-yellow-400";
+                            else if(rub.score===4) colorC = "bg-orange-500/10 border-orange-500 text-orange-400";
+                            else colorC = "bg-red-500/10 border-red-500 text-red-400";
+                        }
+                        html += `
+                            <button onclick="setScore('${item.id}', ${rub.score})" class="p-2 border rounded-xl text-[9px] text-left leading-tight transition-all ${colorC}">
+                                ${rub.label}
+                            </button>
+                        `;
+                    });
+                    html += `</div></div>`;
+                });
+                html += `</div></div>`;
+                container.innerHTML += html;
+            });
+            document.getElementById('body-soft_skills').classList.remove('hidden');
+        }
+
+        function setScore(id, score) {
+            if(indicatorsLocked) { showStatusToast("Rúbricas bloqueadas. Ingresa NIP.", "error"); return; }
+            db.collabs[activeCollabId].periods[activePeriod].scores[id] = score;
+            saveDB();
+            loadPeriod(activePeriod);
+        }
+
+        function recalculateRatings() {
+            const scores = db.collabs[activeCollabId].periods[activePeriod].scores;
+            let rawS = 0, rawM = 0, weightP = 0, weightU = 0;
+            const stats = [];
+
+            indicatorBlueprint.forEach(cat => {
+                let cS = 0, cM = 0;
+                cat.items.forEach(i => { cS += scores[i.id]||10; cM += 10; });
+                rawS += cS; rawM += cM;
+                const cP = (cS/cM)*100;
+                weightP += (cP * (cat.weight/100));
+                weightU += cat.weight;
+                stats.push({ name: cat.name, percent: cP });
+                
+                const b = document.getElementById(`badge-cat-${cat.id}`);
+                if(b) {
+                    const c = getStatusColor(cP);
+                    b.textContent = `${cP.toFixed(1)}%`;
+                    b.className = `text-xs font-bold ${c.text}`;
+                }
+            });
+
+            const finalP = weightP / (weightU/100);
+            
+            // Actualizar Final UI
+            const cFinal = getStatusColor(finalP);
+            document.getElementById('final-score-percent').textContent = `${finalP.toFixed(2)}%`;
+            document.getElementById('collab-final-badge').textContent = `${finalP.toFixed(2)}%`;
+            document.getElementById('collab-final-badge').className = `text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 ${cFinal.text}`;
+            document.getElementById('final-score-fraction').textContent = `${rawS} / ${rawM}`;
+            document.getElementById('final-score-circle').setAttribute('stroke-dashoffset', 175.9 - (175.9*(finalP/100)));
+            document.getElementById('final-score-circle').className = `transition-all duration-1000 ${cFinal.text}`;
+
+            renderCategorySummaryBars(stats);
+            updateRadarChart(stats);
+        }
+
+        function renderCategorySummaryBars(stats) {
+            const cont = document.getElementById('category-summary-list');
+            cont.innerHTML = '';
+            stats.forEach(s => {
+                const c = getStatusColor(s.percent);
+                cont.innerHTML += `
+                    <div>
+                        <div class="flex justify-between items-center text-[10px] font-bold uppercase mb-1">
+                            <span class="text-slate-300">${s.name}</span><span class="${c.text}">${s.percent.toFixed(1)}%</span>
+                        </div>
+                        <div class="w-full bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-900">
+                            <div class="${c.bg} h-full" style="width: ${s.percent}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function updateRadarChart(stats) {
+            const ctx = document.getElementById('categoryRadarChart').getContext('2d');
+            if(radarChartInstance) radarChartInstance.destroy();
+            radarChartInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: stats.map(s=>s.name),
+                    datasets: [{
+                        data: stats.map(s=>s.percent),
+                        backgroundColor: 'rgba(234, 88, 12, 0.2)', borderColor: '#ea580c', borderWidth: 2, pointBackgroundColor: '#fbbf24'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display:false } }, scales: { r: { suggestedMin: 50, suggestedMax: 100, ticks: { display: false } } } }
+            });
+        }
+
+        // --- GESTIÓN DE USUARIOS Y NIP ---
+        function openUserManager() {
+            if(activeUser.role !== 'admin') { showStatusToast("Solo Administradores", "error"); return; }
+            document.getElementById('users-modal').classList.remove('hidden');
+            renderUsersTable();
+            populateLinkSelect();
+            document.getElementById('global-nip-input').value = db.settings.globalNip;
+        }
+        function closeUserManager() { document.getElementById('users-modal').classList.add('hidden'); }
+
+        function renderUsersTable() {
+            const tb = document.getElementById('users-table-body');
+            tb.innerHTML = '';
+            Object.keys(db.users).forEach(u => {
+                const usr = db.users[u];
+                const link = usr.linkedId && db.collabs[usr.linkedId] ? db.collabs[usr.linkedId].name : 'Ninguno (Admin)';
+                tb.innerHTML += `
+                    <tr class="hover:bg-slate-800/30">
+                        <td class="p-2 text-white font-bold">${u}</td>
+                        <td class="p-2 text-slate-400">${usr.role}</td>
+                        <td class="p-2 text-slate-400">${link}</td>
+                        <td class="p-2 text-right">
+                            <button onclick="editUser('${u}')" class="text-amber-400 p-1"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="deleteUser('${u}')" class="text-red-400 p-1 ml-2"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function populateLinkSelect() {
+            const sel = document.getElementById('u-linked');
+            sel.innerHTML = '<option value="">Ninguno</option>';
+            Object.values(db.collabs).forEach(c => { sel.innerHTML += `<option value="${c.id}">${c.name}</option>`; });
+        }
+
+        function saveUser() {
+            const orig = document.getElementById('edit-user-original-id').value;
+            const u = document.getElementById('u-username').value.trim();
+            const p = document.getElementById('u-password').value.trim();
+            const r = document.getElementById('u-role').value;
+            const l = document.getElementById('u-linked').value;
+
+            if(!u || !p) { showStatusToast("Usuario y contraseña requeridos", "error"); return; }
+            
+            if(!orig && db.users[u]) {
+                showStatusToast("Este nombre de usuario ya existe", "error"); return;
+            }
+
+            if(orig && orig !== u) {
+                if(activeUser && activeUser.username === orig) activeUser.username = u;
+                delete db.users[orig]; 
+            }
+            
+            db.users[u] = { pass: p, role: r, linkedId: l || null };
+            
+            if(activeUser && activeUser.username === u) activeUser.pass = p;
+
+            saveDB(); 
+            renderUsersTable(); 
+            cancelUserEdit();
+            showStatusToast("Usuario guardado correctamente");
+        }
+
+        function editUser(u) {
+            document.getElementById('user-form-title').textContent = "Editar Usuario";
+            document.getElementById('user-form-box').classList.replace('border-slate-800', 'border-amber-500/50');
+            document.getElementById('edit-user-original-id').value = u;
+            document.getElementById('u-username').value = u;
+            document.getElementById('u-password').value = db.users[u].pass;
+            document.getElementById('u-role').value = db.users[u].role;
+            document.getElementById('u-linked').value = db.users[u].linkedId || '';
+            document.getElementById('btn-cancel-user').classList.remove('hidden');
+        }
+
+        function cancelUserEdit() {
+            document.getElementById('user-form-title').textContent = "Crear Nuevo Usuario";
+            document.getElementById('user-form-box').classList.replace('border-amber-500/50', 'border-slate-800');
+            document.getElementById('edit-user-original-id').value = '';
+            document.getElementById('u-username').value = '';
+            document.getElementById('u-password').value = '';
+            document.getElementById('btn-cancel-user').classList.add('hidden');
+        }
+
+        function deleteUser(u) {
+            if(u === activeUser.username) { showStatusToast("No puedes borrarte a ti mismo", "error"); return; }
+            if(confirm(`¿Borrar a ${u}?`)) { delete db.users[u]; saveDB(); renderUsersTable(); }
+        }
+
+        function saveGlobalNip() {
+            const newNip = document.getElementById('global-nip-input').value.trim();
+            if(newNip.length < 4) {
+                showStatusToast("El NIP debe tener al menos 4 caracteres", "error");
+                return;
+            }
+            db.settings.globalNip = newNip;
+            saveDB();
+            showStatusToast("NIP de seguridad actualizado");
+        }
+
+        // --- COLABORADORES ---
+        function openNewCollaboratorModal() { document.getElementById('new-collab-modal').classList.remove('hidden'); }
+        function createNewCollaborator(defName="", defBranch="", defRole="") {
+            const n = defName || document.getElementById('modal-collab-name').value.trim();
+            if(!n) return;
+            const id = n.toLowerCase().replace(/\s+/g,'_') + Date.now();
+            db.collabs[id] = { id: id, name: n, branch: defBranch, role: defRole, area: 'General', periods: { 'Semana Actual': { scores: getPerfectScores(), commitment: '' } } };
+            saveDB();
+            document.getElementById('new-collab-modal').classList.add('hidden');
+            if(!defName) { populateCollabSelect(); changeCollaborator(id); showStatusToast("Creado exitosamente"); }
+        }
+
+        function deleteCurrentCollaborator() {
+            if(collabSelectLocked) { showStatusToast("Desbloquea lista con NIP", "error"); return; }
+            if(Object.keys(db.collabs).length <= 1) { showStatusToast("No puedes borrar al último", "error"); return; }
+            if(confirm("¿Seguro de borrar al colaborador actual y TODO su historial?")) {
+                delete db.collabs[activeCollabId];
+                saveDB();
+                activeCollabId = Object.keys(db.collabs)[0];
+                populateCollabSelect();
+                loadCollaborator(activeCollabId);
+                collabSelectLocked = true; updateCollabLockButtonUI();
+            }
+        }
+
+        // --- MANEJO DE MODAL NIP ---
+        function openNipModal(ctx) {
+            currentNipContext = ctx;
+            if(ctx==='indicators' && !indicatorsLocked) { indicatorsLocked=true; updateIndicatorLockButtonUI(); return; }
+            if(ctx==='collab_select' && !collabSelectLocked) { collabSelectLocked=true; updateCollabLockButtonUI(); return; }
+            document.getElementById('nip-modal').classList.remove('hidden');
+            document.getElementById('nip-input').focus();
+        }
+
+        function verifyNip() {
+            const v = document.getElementById('nip-input').value;
+            if(v === db.settings.globalNip) {
+                document.getElementById('nip-modal').classList.add('hidden');
+                document.getElementById('nip-input').value = '';
+                if(currentNipContext==='indicators') { indicatorsLocked=false; updateIndicatorLockButtonUI(); }
+                if(currentNipContext==='collab_select') { collabSelectLocked=false; updateCollabLockButtonUI(); }
+            } else {
+                showStatusToast("NIP Incorrecto", "error");
+            }
+        }
+
+        function updateCollabLockButtonUI() {
+            const s = document.getElementById('collaborator-select');
+            const b = document.getElementById('btn-unlock-collab');
+            const d = document.getElementById('btn-delete-collab');
+            if(collabSelectLocked) {
+                s.disabled=true; s.classList.add('opacity-50');
+                b.className="bg-amber-500/10 text-amber-500 font-bold text-xs px-3 py-2 rounded-xl border border-amber-500/30 flex items-center gap-2";
+                b.innerHTML=`<i class="fa-solid fa-lock"></i> <span class="hidden sm:inline">NIP</span>`;
+                if(d) d.disabled=true; if(d) d.classList.add('opacity-50');
+            } else {
+                s.disabled=false; s.classList.remove('opacity-50');
+                b.className="bg-emerald-500/10 text-emerald-400 font-bold text-xs px-3 py-2 rounded-xl border border-emerald-500/30 flex items-center gap-2";
+                b.innerHTML=`<i class="fa-solid fa-unlock-keyhole"></i> <span class="hidden sm:inline">Abierto</span>`;
+                if(d) d.disabled=false; if(d) d.classList.remove('opacity-50');
+            }
+        }
+
+        function updateIndicatorLockButtonUI() {
+            const b = document.getElementById('btn-unlock-indicators');
+            if(indicatorsLocked) {
+                b.className="bg-brand-500/10 text-brand-500 font-bold text-[10px] px-3 py-1.5 rounded-lg border border-brand-500/30 flex items-center gap-2";
+                b.innerHTML=`<i class="fa-solid fa-lock"></i> Desbloquear Edición`;
+            } else {
+                b.className="bg-emerald-500/10 text-emerald-400 font-bold text-[10px] px-3 py-1.5 rounded-lg border border-emerald-500/30 flex items-center gap-2";
+                b.innerHTML=`<i class="fa-solid fa-unlock"></i> Edición Abierta`;
+            }
+        }
+
+        function refreshRubrics() { loadPeriod(activePeriod); showStatusToast("UI Actualizada"); }
+
+        function showStatusToast(message, type = "success") {
+            const oldToast = document.getElementById('app-toast');
+            if (oldToast) oldToast.remove();
+
+            const toast = document.createElement('div');
+            toast.id = 'app-toast';
+            
+            const bgColor = type === 'success' ? 'bg-emerald-900/90 border-emerald-500' : 'bg-red-900/90 border-red-500';
+            const icon = type === 'success' ? 'fa-solid fa-circle-check text-emerald-400' : 'fa-solid fa-circle-exclamation text-red-400';
+
+            toast.className = `fixed bottom-5 right-5 z-[100] flex items-center gap-3 border ${bgColor} text-white px-5 py-3.5 rounded-2xl shadow-xl backdrop-blur transition-all duration-300 translate-y-10 opacity-0 no-print`;
+            toast.innerHTML = `
+                <i class="${icon} text-lg"></i>
+                <div class="text-xs font-bold">${message}</div>
+            `;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-10', 'opacity-0');
+            }, 50);
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-10', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 4500);
+        }
+
+    </script>
+</body>
+</html>
