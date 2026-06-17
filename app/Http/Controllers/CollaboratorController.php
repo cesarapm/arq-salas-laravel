@@ -10,15 +10,15 @@ use Illuminate\Support\Facades\DB;
 class CollaboratorController extends Controller
 {
     /**
-     * Obtener todos los colaboradores (admins) o el vinculado (auditor)
+     * Obtener todos los colaboradores (admins y gerentes) o el vinculado (auditor)
      */
     public function index(Request $request)
     {
         try {
             $user = Auth::guard('web')->user();
             
-            if ($user->role === 'admin') {
-                // Admins ven todos los colaboradores con sus períodos y puntajes
+            if ($user->role === 'admin' || $user->role === 'gerente') {
+                // Admins y Gerentes ven todos los colaboradores con sus períodos y puntajes
                 $collaborators = Collaborator::with([
                     'evaluationPeriods' => function($query) {
                         $query->with('indicatorScores');

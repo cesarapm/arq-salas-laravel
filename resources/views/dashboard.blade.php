@@ -284,6 +284,7 @@
                             <label class="text-[10px] text-slate-500">Rol</label>
                             <select id="u-role" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
                                 <option value="admin">Administrador (Todo el acceso)</option>
+                                <option value="gerente">Gerente (Solo Visual)</option>
                                 <option value="auditor" selected>Colaborador (Solo ve lo suyo)</option>
                             </select>
                         </div>
@@ -442,7 +443,7 @@
                 { id: "comunicacion", name: "Comunicación", rubrics: [ { score: 10, label: "Asertiva" }, { score: 7, label: "Lo necesario" }, { score: 4, label: "Problemas menores" }, { score: 1, label: "Nula" } ]},
                 { id: "adaptacion_entorno", name: "Adaptación al entorno", rubrics: [ { score: 10, label: "Armónica" }, { score: 7, label: "Requiere inducción" }, { score: 4, label: "Dificultades" }, { score: 1, label: "Rechaza colaborar" } ]},
                 { id: "habilidades", name: "Habilidades técnicas", rubrics: [ { score: 10, label: "Sobresaliente" }, { score: 7, label: "Pulir velocidad" }, { score: 4, label: "Inseguro" }, { score: 1, label: "Desconoce" } ]},
-                { id: "productividad", name: "Productividad", rubrics: [ { score: 10, label: "Merma controlada" }, { score: 7, label: "Estándar" }, { score: 4, label: "Bajo rendimiento" }, { score: 1, label: "Excesivo retraso" } ]}
+                { id: "productividad", name: "Productividad", rubrics: [ { score: 10, label: "Muy eficiente" }, { score: 7, label: "Estándar" }, { score: 4, label: "Bajo rendimiento" }, { score: 1, label: "Excesivo retraso" } ]}
             ]},
             { id: "calidad_personal", name: "Calidad Personal", weight: 15, items: [
                 { id: "mejora_continua", name: "Mejora continua", rubrics: [ { score: 10, label: "Aplica cambios" }, { score: 7, label: "Acepta recomendaciones" }, { score: 4, label: "Apatía" }, { score: 1, label: "Negativa total" } ]},
@@ -532,7 +533,7 @@
                 return;
             }
             
-            // Restringir controles si es auditor
+            // AUDITOR: solo ve su colaborador asignado (si tiene uno)
             if(activeUser.role === 'auditor' && activeUser.linkedCollab && db.collabs[activeUser.linkedCollab]) {
                 activeCollabId = activeUser.linkedCollab;
                 document.getElementById('collaborator-select').classList.add('hidden');
@@ -540,8 +541,21 @@
                 document.getElementById('btn-new-collab').classList.add('hidden');
                 const fileContainer = document.getElementById('file-upload-container');
                 if(fileContainer) fileContainer.classList.add('hidden');
-            } else {
+            }
+            // GERENTE: ve TODOS los colaboradores pero sin editar (nunca se limita por linkedCollab)
+            else if(activeUser.role === 'gerente') {
                 activeCollabId = keys[0];
+                // El selector SIEMPRE queda visible para ver todos
+                document.getElementById('collaborator-select').classList.remove('hidden');
+                document.getElementById('btn-delete-collab').classList.add('hidden');
+                document.getElementById('btn-new-collab').classList.add('hidden');
+                const fileContainer = document.getElementById('file-upload-container');
+                if(fileContainer) fileContainer.classList.add('hidden');
+            }
+            // ADMIN: ve todos y puede editar
+            else {
+                activeCollabId = keys[0];
+                document.getElementById('collaborator-select').classList.remove('hidden');
             }
 
             populateCollabSelect();
@@ -571,6 +585,51 @@
             if(document.getElementById('collab-branch')) document.getElementById('collab-branch').value = c.branch || '';
             if(document.getElementById('collab-role')) document.getElementById('collab-role').value = c.role || '';
             if(document.getElementById('collab-avatar')) document.getElementById('collab-avatar').textContent = c.name.substring(0,2).toUpperCase();
+
+            // Deshabilitar inputs si no es admin (auditor y gerente en modo lectura)
+            if(activeUser.role !== 'admin') {
+                const collabNameInput = document.getElementById('collab-name');
+                const collabBranchInput = document.getElementById('collab-branch');
+                const collabRoleInput = document.getElementById('collab-role');
+                
+                if(collabNameInput) {
+                    collabNameInput.readOnly = true;
+                    collabNameInput.disabled = true;
+                    collabNameInput.classList.add('cursor-default', 'opacity-100');
+                    collabNameInput.style.borderBottom = 'none';
+                }
+                if(collabBranchInput) {
+                    collabBranchInput.readOnly = true;
+                    collabBranchInput.disabled = true;
+                    collabBranchInput.style.borderBottom = 'none';
+                }
+                if(collabRoleInput) {
+                    collabRoleInput.readOnly = true;
+                    collabRoleInput.disabled = true;
+                    collabRoleInput.style.borderBottom = 'none';
+                }
+            } else {
+                // Habilitar si es admin
+                const collabNameInput = document.getElementById('collab-name');
+                const collabBranchInput = document.getElementById('collab-branch');
+                const collabRoleInput = document.getElementById('collab-role');
+                
+                if(collabNameInput) {
+                    collabNameInput.readOnly = false;
+                    collabNameInput.disabled = false;
+                    collabNameInput.style.borderBottom = '';
+                }
+                if(collabBranchInput) {
+                    collabBranchInput.readOnly = false;
+                    collabBranchInput.disabled = false;
+                    collabBranchInput.style.borderBottom = '';
+                }
+                if(collabRoleInput) {
+                    collabRoleInput.readOnly = false;
+                    collabRoleInput.disabled = false;
+                    collabRoleInput.style.borderBottom = '';
+                }
+            }
 
             // Llenar select de periodos
             const pSel = document.getElementById('period-select');
@@ -613,12 +672,14 @@
             const commitmentTextarea = document.getElementById('coaching-commitment');
             if (commitmentTextarea) {
                 commitmentTextarea.value = periodData.commitment || '';
-                // Hacer readonly si no es admin
+                // Hacer readonly si no es admin (auditor, gerente y otros roles no pueden editar)
                 if (activeUser.role !== 'admin') {
                     commitmentTextarea.readOnly = true;
                     commitmentTextarea.classList.add('cursor-not-allowed', 'opacity-60');
+                    commitmentTextarea.disabled = true;
                 } else {
                     commitmentTextarea.readOnly = false;
+                    commitmentTextarea.disabled = false;
                     commitmentTextarea.classList.remove('cursor-not-allowed', 'opacity-60');
                 }
             }
@@ -1346,8 +1407,12 @@
                             else if(rub.score===4) colorC = "bg-orange-500/10 border-orange-500 text-orange-400";
                             else colorC = "bg-red-500/10 border-red-500 text-red-400";
                         }
+                        // Deshabilitar botones si no es admin (auditor y gerente en modo lectura)
+                        const isDisabled = activeUser.role !== 'admin';
+                        const disabledClass = isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:opacity-80';
+                        const onClickAttr = isDisabled ? '' : `onclick="setScore('${item.id}', ${rub.score})"`;
                         html += `
-                            <button onclick="setScore('${item.id}', ${rub.score})" class="p-2 border rounded-xl text-[9px] text-left leading-tight transition-all ${colorC}">
+                            <button ${onClickAttr} class="p-2 border rounded-xl text-[9px] text-left leading-tight transition-all ${colorC} ${disabledClass}" ${isDisabled ? 'disabled' : ''}>
                                 ${rub.label}
                             </button>
                         `;
@@ -1386,6 +1451,12 @@
         }
 
         async function setScore(id, score) {
+            // Validar permisos: solo admin puede editar
+            if(activeUser.role !== 'admin') {
+                showStatusToast('Solo administradores pueden editar calificaciones', 'error');
+                return;
+            }
+            
             // Actualizar inmediatamente en la UI
             db.collabs[activeCollabId].periods[activePeriod].scores[id] = score;
             loadPeriod(activePeriod);

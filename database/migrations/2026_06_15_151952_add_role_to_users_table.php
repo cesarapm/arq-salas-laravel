@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('role')->default('admin')->after('password'); // admin o auditor
-            $table->string('linked_collab_id')->nullable()->after('role'); // Para auditores
+            $table->string('role')->default('admin')->after('password'); // admin, gerente o auditor
+            $table->string('linked_collab_id')->nullable()->after('role'); // Para auditores (solo ven su colaborador asignado)
         });
     }
 

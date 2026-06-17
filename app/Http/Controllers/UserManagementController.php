@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use App\Models\User;
 
+use Illuminate\Support\Facades\Log;
+
 class UserManagementController extends Controller
 {
     public function index()
@@ -26,12 +28,14 @@ class UserManagementController extends Controller
 
     public function store(Request $request)
     {
+
+    Log::info('Creando nuevo usuario', ['request' => $request->all()]);
         try {
             $validated = $request->validate([
                 'name' => 'required|string|max:255|unique:users',
                 'email' => 'required|string|email|max:255|unique:users',
                 'password' => 'required|string|min:6',
-                'role' => 'required|in:admin,auditor',
+                'role' => 'required|in:admin,auditor,gerente',
                 'linked_collab_id' => 'nullable|string',
             ]);
 
@@ -70,7 +74,7 @@ class UserManagementController extends Controller
                 'name' => 'sometimes|string|max:255|unique:users,name,' . $id,
                 'email' => 'sometimes|string|email|max:255|unique:users,email,' . $id,
                 'password' => 'sometimes|string|min:6',
-                'role' => 'sometimes|in:admin,auditor',
+                'role' => 'sometimes|in:admin,auditor,gerente',
                 'linked_collab_id' => 'nullable|string',
             ]);
 
