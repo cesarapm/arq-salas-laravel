@@ -269,8 +269,9 @@
                     <h4 class="text-xs font-bold text-slate-400 uppercase mb-3" id="user-form-title">Crear Nuevo Usuario</h4>
                     <div class="grid grid-cols-2 gap-4">
                         <input type="hidden" id="edit-user-id" value="">
-                        <div><label class="text-[10px] text-slate-500">Usuario (Login)</label><input type="text" id="u-username" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></div>
-                        <div><label class="text-[10px] text-slate-500">Email</label><input type="email" id="u-email" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></div>
+                        <div><label class="text-[10px] text-slate-500">Nombre</label><input type="text" id="u-name" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></div>
+                        <div><label class="text-[10px] text-slate-500">Nickname (Login)</label><input type="text" id="u-nickname" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></div>
+                        <div><label class="text-[10px] text-slate-500">Email (Opcional)</label><input type="email" id="u-email" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></div>
                         <div>
                             <label class="text-[10px] text-slate-500">Contraseña</label>
                             <div class="relative">
@@ -302,7 +303,7 @@
                 <div>
                     <h4 class="text-xs font-bold text-slate-400 uppercase mb-3">Usuarios Registrados</h4>
                     <table class="w-full text-left text-xs">
-                        <thead class="bg-slate-950 text-slate-500 border-b border-slate-800"><tr><th class="p-2">Usuario</th><th class="p-2">Rol</th><th class="p-2">Vinculado a</th><th class="p-2 text-right">Acciones</th></tr></thead>
+                        <thead class="bg-slate-950 text-slate-500 border-b border-slate-800"><tr><th class="p-2">Nickname / Nombre</th><th class="p-2">Rol</th><th class="p-2">Vinculado a</th><th class="p-2 text-right">Acciones</th></tr></thead>
                         <tbody id="users-table-body" class="divide-y divide-slate-800/50"></tbody>
                     </table>
                 </div>
@@ -1606,7 +1607,7 @@
                         const roleName = usr.role === 'admin' ? 'Admin' : 'Colaborador';
                         tb.innerHTML += `
                             <tr class="hover:bg-slate-800/30">
-                                <td class="p-2 text-white font-bold">${usr.name}</td>
+                                <td class="p-2 text-white font-bold">${usr.nickname} <span class="text-slate-500 text-[10px]">${usr.name}</span></td>
                                 <td class="p-2 text-slate-400">${roleName}</td>
                                 <td class="p-2 text-slate-400">${link}</td>
                                 <td class="p-2 text-right">
@@ -1614,8 +1615,7 @@
                                     <button onclick="deleteUser(${usr.id})" class="text-red-400 p-1 ml-2"><i class="fa-solid fa-trash"></i></button>
                                 </td>
                             </tr>
-                        `;
-                    });
+                        `;                    });
                 } else {
                     tb.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-slate-500">No hay usuarios</td></tr>';
                 }
@@ -1633,19 +1633,21 @@
 
         async function saveUser() {
             const userId = document.getElementById('edit-user-id').value;
-            const u = document.getElementById('u-username').value.trim();
+            const name = document.getElementById('u-name').value.trim();
+            const nickname = document.getElementById('u-nickname').value.trim();
             const email = document.getElementById('u-email').value.trim();
             const p = document.getElementById('u-password').value.trim();
             const r = document.getElementById('u-role').value;
             const l = document.getElementById('u-linked').value;
 
-            if(!u) { showStatusToast("Usuario requerido", "error"); return; }
+            if(!name) { showStatusToast("Nombre requerido", "error"); return; }
+            if(!nickname) { showStatusToast("Nickname requerido", "error"); return; }
             if(!userId && !p) { showStatusToast("Contraseña requerida para nuevos usuarios", "error"); return; }
-            if(!email) { showStatusToast("Email requerido", "error"); return; }
 
             const userData = {
-                name: u,
-                email: email,
+                name: name,
+                nickname: nickname,
+                email: email || null,
                 role: r,
                 linked_collab_id: l || null
             };
@@ -1680,6 +1682,7 @@
                                     messages.forEach(msg => {
                                         if (msg.includes('unique') || msg === 'validation.unique') {
                                             if (field === 'email') errors.push('El email ya está registrado');
+                                            else if (field === 'nickname') errors.push('El nickname ya existe');
                                             else if (field === 'name') errors.push('El nombre de usuario ya existe');
                                             else errors.push(`El ${field} ya está en uso`);
                                         } else if (msg.includes('required')) {
@@ -1733,8 +1736,9 @@
                         document.getElementById('user-form-title').textContent = "Editar Usuario";
                         document.getElementById('user-form-box').classList.replace('border-slate-800', 'border-amber-500/50');
                         document.getElementById('edit-user-id').value = usr.id;
-                        document.getElementById('u-username').value = usr.name;
-                        document.getElementById('u-email').value = usr.email;
+                        document.getElementById('u-name').value = usr.name;
+                        document.getElementById('u-nickname').value = usr.nickname || '';
+                        document.getElementById('u-email').value = usr.email || '';
                         document.getElementById('u-password').value = '';
                         document.getElementById('u-password').placeholder = 'Dejar vacío para no cambiar';
                         document.getElementById('u-role').value = usr.role;
@@ -1752,7 +1756,8 @@
             document.getElementById('user-form-title').textContent = "Crear Nuevo Usuario";
             document.getElementById('user-form-box').classList.replace('border-amber-500/50', 'border-slate-800');
             document.getElementById('edit-user-id').value = '';
-            document.getElementById('u-username').value = '';
+            document.getElementById('u-name').value = '';
+            document.getElementById('u-nickname').value = '';
             document.getElementById('u-email').value = '';
             document.getElementById('u-password').value = '';
             document.getElementById('u-password').placeholder = '••••';

@@ -56,7 +56,7 @@
             <p class="text-xs text-slate-400 mb-8">Indicadores de Gestión de Desempeño</p>
             
             <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
-                <input type="text" id="login-user" name="username" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-500 text-white placeholder-slate-500" placeholder="Nombre de usuario o email">
+                <input type="text" id="login-user" name="username" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-500 text-white placeholder-slate-500" placeholder="Nickname o nombre de usuario">
                 
                 <div class="relative">
                     <input type="password" id="login-pass" name="password" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 pr-12 text-sm focus:outline-none focus:border-brand-500 text-white placeholder-slate-500" placeholder="Contraseña">

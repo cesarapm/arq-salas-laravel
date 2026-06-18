@@ -32,8 +32,9 @@ class UserManagementController extends Controller
     Log::info('Creando nuevo usuario', ['request' => $request->all()]);
         try {
             $validated = $request->validate([
-                'name' => 'required|string|max:255|unique:users',
-                'email' => 'required|string|email|max:255|unique:users',
+                'name' => 'required|string|max:255',
+                'nickname' => 'required|string|max:255|unique:users,nickname',
+                'email' => 'nullable|string|email|max:255|unique:users,email',
                 'password' => 'required|string|min:6',
                 'role' => 'required|in:admin,auditor,gerente',
                 'linked_collab_id' => 'nullable|string',
@@ -41,7 +42,8 @@ class UserManagementController extends Controller
 
             $user = User::create([
                 'name' => $validated['name'],
-                'email' => $validated['email'],
+                'nickname' => $validated['nickname'],
+                'email' => $validated['email'] ?? null,
                 'password' => Hash::make($validated['password']),
                 'role' => $validated['role'],
                 'linked_collab_id' => $validated['linked_collab_id'] ?? null,
@@ -71,8 +73,9 @@ class UserManagementController extends Controller
             $user = User::findOrFail($id);
 
             $validated = $request->validate([
-                'name' => 'sometimes|string|max:255|unique:users,name,' . $id,
-                'email' => 'sometimes|string|email|max:255|unique:users,email,' . $id,
+                'name' => 'sometimes|string|max:255',
+                'nickname' => 'sometimes|string|max:255|unique:users,nickname,' . $id,
+                'email' => 'nullable|string|email|max:255|unique:users,email,' . $id,
                 'password' => 'sometimes|string|min:6',
                 'role' => 'sometimes|in:admin,auditor,gerente',
                 'linked_collab_id' => 'nullable|string',
@@ -80,6 +83,9 @@ class UserManagementController extends Controller
 
             if (isset($validated['name'])) {
                 $user->name = $validated['name'];
+            }
+            if (isset($validated['nickname'])) {
+                $user->nickname = $validated['nickname'];
             }
             if (isset($validated['email'])) {
                 $user->email = $validated['email'];

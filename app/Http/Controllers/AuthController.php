@@ -23,15 +23,21 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        // Buscar primero por email (es lo esperado)
-        $user = User::where('email', $request->username)->first();
+        // Buscar primero por nickname
+        $user = User::where('nickname', $request->username)->first();
         
-        \Log::info('Usuario buscado por email:', ['email' => $request->username, 'encontrado' => !!$user]);
+        \Log::info('Usuario buscado por nickname:', ['nickname' => $request->username, 'encontrado' => !!$user]);
         
-        // Si no encuentra por email, buscar por nombre
+        // Si no encuentra por nickname, buscar por nombre
         if (!$user) {
             $user = User::where('name', $request->username)->first();
             \Log::info('Usuario buscado por nombre:', ['name' => $request->username, 'encontrado' => !!$user]);
+        }
+        
+        // Si tampoco encuentra por nombre, buscar por email
+        if (!$user) {
+            $user = User::where('email', $request->username)->first();
+            \Log::info('Usuario buscado por email:', ['email' => $request->username, 'encontrado' => !!$user]);
         }
 
         if (!$user) {

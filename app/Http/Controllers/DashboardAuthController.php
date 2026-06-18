@@ -25,9 +25,10 @@ class DashboardAuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        // Buscar usuario por email o name
-        $user = User::where('email', $request->username)
+        // Buscar usuario por nickname, name o email
+        $user = User::where('nickname', $request->username)
                     ->orWhere('name', $request->username)
+                    ->orWhere('email', $request->username)
                     ->first();
 
         if ($user && Hash::check($request->password, $user->password)) {
